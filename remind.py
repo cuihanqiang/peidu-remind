@@ -10,7 +10,7 @@
 #       python3 remind.py --test  发一条测试消息
 import json, os, sys, ssl, datetime, urllib.request, urllib.parse, urllib.error
 
-BASE = 'https://peidu-companion.app.workbuddy.host'
+BASE = 'https://herecc-companion.app.workbuddy.host'
 WKEY = 'wbpk_Sl2UC0XVp1RBjwUfvewH1J_VpEKSulqsygLkezmG61VsdBN0zMMzAu1'
 CODE = os.environ.get('PEIDU_CODE', '').strip() or 'PD-3M76-VK36-VGSD'
 SENDKEY = os.environ.get('PEIDU_SENDKEY', '').strip()
