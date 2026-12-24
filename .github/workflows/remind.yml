@@ -33,6 +33,7 @@ jobs:
       - name: 运行备忘提醒检查
         env:
           PEIDU_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          PEIDU_BOT_TOKEN: ${{ secrets.PEIDU_BOT_TOKEN }}
           PEIDU_CODE: ${{ vars.PEIDU_CODE }}
         run: |
           if [ "${{ github.event.inputs.mode }}" = "test" ]; then
