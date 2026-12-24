@@ -1,0 +1,56 @@
+name: 孕读陪伴 · 备忘微信提醒
+
+on:
+  schedule:
+    # GitHub 的 cron 使用 UTC；0 * * * * 表示每小时整点运行（北京时间同样是整点）
+    - cron: '0 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: '运行模式：run=正常检查，test=发一条测试消息到微信'
+        required: false
+        default: 'run'
+        type: choice
+        options:
+          - run
+          - test
+
+permissions:
+  contents: write
+
+concurrency:
+  group: peidu-remind
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 运行备忘提醒检查
+        env:
+          PEIDU_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          PEIDU_CODE: ${{ vars.PEIDU_CODE }}
+        run: |
+          if [ "${{ github.event.inputs.mode }}" = "test" ]; then
+            python3 remind.py --test
+          else
+            python3 remind.py
+          fi
+
+      - name: 每月自动保活提交（避免仓库 60 天无活动被 GitHub 暂停计划任务）
+        if: ${{ github.event_name == 'schedule' }}
+        run: |
+          if [ "$(date -u +%d)" = "01" ] && [ "$(date -u +%H)" = "03" ]; then
+            date -u +"%Y-%m-%dT%H:%M:%SZ" > .keepalive
+            git config user.name "peidu-remind-bot"
+            git config user.email "peidu-remind-bot@users.noreply.github.com"
+            git add .keepalive
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: keepalive $(date -u +%Y-%m-%d)"
+              git push
+            fi
+          fi
