@@ -13,6 +13,7 @@ BASE = 'https://peidu-companion.app.workbuddy.host'
 WKEY = 'wbpk_Sl2UC0XVp1RBjwUfvewH1J_VpEKSulqsygLkezmG61VsdBN0zMMzAu1'
 CODE = os.environ.get('PEIDU_CODE', '').strip() or 'PD-3M76-VK36-VGSD'
 SENDKEY = os.environ.get('PEIDU_SENDKEY', '').strip()
+BOT_TOKEN = os.environ.get('PEIDU_BOT_TOKEN', '').strip()
 AHEAD, BEHIND = 60, 60
 
 
@@ -69,7 +70,7 @@ def main():
     today = now.strftime('%Y-%m-%d')
     tmr = (now + datetime.timedelta(days=1)).strftime('%Y-%m-%d')
     nowmin = now.hour * 60 + now.minute
-    state = rpc('peidu_sync_pull', {'p_code': CODE}) or {}
+    state = rpc('peidu_sync_pull', {'p_code': CODE, 'p_token': BOT_TOKEN}) or {}
     memos = state.get('memos') or {}
 
     cands = []
@@ -104,7 +105,7 @@ def main():
 
     chosen = cands
     if not os.environ.get('NO_SEND'):
-        claimed = set(rpc('peidu_remind_claim', {'p_code': CODE, 'p_keys': [c[3] for c in cands]}) or [])
+        claimed = set(rpc('peidu_remind_claim', {'p_code': CODE, 'p_keys': [c[3] for c in cands], 'p_token': BOT_TOKEN}) or [])
         chosen = [c for c in cands if c[3] in claimed]
     if not chosen:
         print(today, now.strftime('%H:%M'), '到点备忘均已提醒过')
@@ -128,7 +129,7 @@ def main():
     except Exception:
         if not os.environ.get('NO_SEND'):
             try:
-                rpc('peidu_remind_release', {'p_code': CODE, 'p_keys': [c[3] for c in chosen]})
+                rpc('peidu_remind_release', {'p_code': CODE, 'p_keys': [c[3] for c in chosen], 'p_token': BOT_TOKEN})
             except Exception:
                 pass
         raise
