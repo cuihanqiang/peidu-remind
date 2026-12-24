@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # 孕读陪伴 · 日程备忘到点提醒（GitHub Actions 云端版，仅标准库）
-# 由 .github/workflows/remind.yml 每小时整点调用：
+# 由 .github/workflows/remind.yml 每 5 分钟调用一次：
 #   1) 拉取云端同步数据（peidu_sync_pull）
-#   2) 找「今天未来 60 分钟内到点」或「过去 60 分钟内到点但还没提醒过」的未完成备忘
+#   2) 找「今天 10 分钟内到点」或「过去 20 分钟内到点但还没提醒过」的未完成备忘
 #   3) 用云端 peidu_remind_claim 领取（与本机任务共用去重，不会重复推送）
 #   4) 通过 Server酱 把提醒发到微信
+# 目标：在备忘时间前约 10 分钟送达；若某次调度延迟，会在到点后 20 分钟内补发
 # 用法：python3 remind.py         正常检查
 #       python3 remind.py --test  发一条测试消息
 import json, os, sys, ssl, datetime, urllib.request, urllib.parse, urllib.error
@@ -14,7 +15,7 @@ WKEY = 'wbpk_Sl2UC0XVp1RBjwUfvewH1J_VpEKSulqsygLkezmG61VsdBN0zMMzAu1'
 CODE = os.environ.get('PEIDU_CODE', '').strip() or 'PD-3M76-VK36-VGSD'
 SENDKEY = os.environ.get('PEIDU_SENDKEY', '').strip()
 BOT_TOKEN = os.environ.get('PEIDU_BOT_TOKEN', '').strip()
-AHEAD, BEHIND = 60, 60
+AHEAD, BEHIND = 10, 20
 
 
 def urlopen(req, timeout=25):
@@ -62,7 +63,7 @@ def now_cn():
 def main():
     if '--test' in sys.argv:
         send('✅ 测试：孕读陪伴备忘提醒已连通',
-             '如果你在微信里看到这条消息，说明提醒脚本的推送通道正常。\n\n之后每个整点会把接下来 60 分钟内到点的备忘推送到这里。')
+             '如果你在微信里看到这条消息，说明提醒脚本的推送通道正常。\n\n之后会在备忘时间前约 10 分钟把提醒推送到这里。')
         print('测试消息已发送')
         return
 
@@ -84,7 +85,7 @@ def main():
         diff = hh * 60 + mm - nowmin
         if -BEHIND <= diff <= AHEAD:
             cands.append((diff, t, m.get('text', ''), today + '#' + str(m.get('id')), ''))
-    # 跨零点：23 点那次顺带照看次日 00:00–00:59 的备忘
+    # 跨零点：临近零点时顺带照看次日凌晨 00:00–00:10 的备忘
     for m in (memos.get(tmr) or []):
         if not m or m.get('done') or not m.get('time'):
             continue
