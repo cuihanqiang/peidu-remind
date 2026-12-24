@@ -2,8 +2,9 @@ name: 孕读陪伴 · 备忘微信提醒
 
 on:
   schedule:
-    # GitHub 的 cron 使用 UTC；0 * * * * 表示每小时整点运行（北京时间同样是整点）
-    - cron: '0 * * * *'
+    # GitHub 的 cron 使用 UTC（与北京时间只差整小时，分钟一致）
+    # 每 5 分钟检查一次，配合脚本「提前 10 分钟」窗口，保证在备忘前约 10 分钟送达
+    - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
       mode:
